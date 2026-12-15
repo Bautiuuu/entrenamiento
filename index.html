@@ -714,6 +714,7 @@ function saveBody(ev){
 function renderMas(){
  const p=per();
  let h='<button class="back" id="back">'+ic.back+'Volver</button><h1>Ajustes</h1>';
+ h+='<h2>Cronómetro</h2><div class="hab"><div class="hr"><span>Temporizador del iPhone</span><div class="seg"><button data-ios="0" class="'+(p.iosTimer?'':'on')+'">No</button><button data-ios="1" class="'+(p.iosTimer?'on':'')+'">Sí</button></div></div></div>';
  h+='<h2>Plan</h2><form id="fPlan" class="form"><div class="fld"><label for="pIni">Inicio del plan</label><input id="pIni" type="date" value="'+esc(p.inicio)+'"></div><div class="fld"><label for="pDel">Semanas de deload</label><input id="pDel" inputmode="numeric" value="'+esc((p.deloads||[]).join(', '))+'" placeholder="7, 14"></div><button class="btn ghost full" type="submit">Guardar</button></form>';
  
  h+='<h2>Tus datos</h2><div class="rowbtns"><button class="btn ghost" id="csv">Exportar a Excel (CSV)</button></div><div class="rowbtns" style="margin-top:8px"><button class="btn ghost" id="copyAll">'+ic.copy+'Copiar todo</button></div><h2>Copia de seguridad</h2><div class="rowbtns"><button class="btn ghost" id="bak">Guardar copia</button><button class="btn ghost" id="rst">Restaurar</button></div><input type="file" id="rstIn" accept="application/json,.json" hidden>';
@@ -742,7 +743,7 @@ let tEnd=0,tDur=0,tInt=null,actx=null,tEndHide=null,tPause=null,tLabel='',tState
 function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}}
 function beep(){if(!actx)return;try{[0,.28,.56].forEach((d,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=i===2?1175:880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+d;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.start(t);o.stop(t+.24)})}catch(e){}}
 const mmss=n=>Math.floor(n/60)+':'+pad(n%60);
-function startTimer(sec,lab){unlockAudio();clearTimeout(tEndHide);tDur=sec;tEnd=Date.now()+sec*1000;tPause=null;tLabel=lab;tState='run';clearInterval(tInt);tInt=setInterval(tick,250);tick()}
+function startTimer(sec,lab,ext){if(ext!==false&&per().iosTimer){try{location.href='shortcuts://run-shortcut?name=Descanso&input=text&text='+sec}catch(e){}}unlockAudio();clearTimeout(tEndHide);tDur=sec;tEnd=Date.now()+sec*1000;tPause=null;tLabel=lab;tState='run';clearInterval(tInt);tInt=setInterval(tick,250);tick()}
 function pauseTimer(){if(tState!=='run')return;tPause=Math.max(0,tEnd-Date.now());tState='pause';clearInterval(tInt);tick()}
 function resumeTimer(){if(tState!=='pause')return;tEnd=Date.now()+tPause;tPause=null;tState='run';tInt=setInterval(tick,250);tick()}
 function leftSec(){return tState==='pause'?Math.round(tPause/1000):tState==='run'?Math.max(0,Math.round((tEnd-Date.now())/1000)):0}
@@ -765,7 +766,7 @@ function tick(){
  }
 }
 function stopTimer(){clearInterval(tInt);clearTimeout(tEndHide);tState='idle';tick()}
-function addT(d){if(tState==='run'){tEnd+=d*1000;tDur=Math.max(15,tDur+d)}else if(tState==='pause'){tPause=Math.max(0,tPause+d*1000);tDur=Math.max(15,tDur+d)}else if(tState==='end'){if(d>0)startTimer(d,'Tiempo extra')}else{cSel=Math.max(15,cSel+d)}tick()}
+function addT(d){if(tState==='run'){tEnd+=d*1000;tDur=Math.max(15,tDur+d)}else if(tState==='pause'){tPause=Math.max(0,tPause+d*1000);tDur=Math.max(15,tDur+d)}else if(tState==='end'){if(d>0)startTimer(d,'Tiempo extra',false)}else{cSel=Math.max(15,cSel+d)}tick()}
 $('#tMinus').onclick=()=>addT(-15);
 $('#tPlus').onclick=()=>addT(15);
 $('#tSkip').onclick=stopTimer;
@@ -802,6 +803,7 @@ document.addEventListener('click',e=>{
  if(t.id==='finish'){finish();return}
  if(t.id==='back'){show(view==='mas'?lastTab:view==='sum'&&sumFrom==='prog'?'prog':'hoy');return}
  if(t.id==='gear'){show('mas');return}
+ if(t.dataset.ios!=null){const p=per();p.iosTimer=t.dataset.ios==='1';savePer(p);renderMas();return}
  if(t.dataset.hab){stepHab(t.dataset.hab,+t.dataset.d);return}
  if(t.dataset.cinta!=null){setHab('cinta',t.dataset.cinta==='1');return}
  if(t.dataset.pex){progEx=t.dataset.pex;renderProg();const el=$('#pSel');if(el)el.scrollIntoView({block:'center'});return}
