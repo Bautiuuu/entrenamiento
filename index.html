@@ -30,6 +30,7 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-user-select:non
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 h1,h2,h3,p{margin:0}
 
+.sync{display:none!important}
 /* deload: acento dorado */
 :root.deload{--acc:#d9a441;--acc-h:#e8b85c;--acc-t:#f0c674;--acc-bg:rgba(217,164,65,.14);--good:#f0c674;--on-acc:#1b1408}
 .tr{display:flex;align-items:center;gap:6px}
@@ -277,6 +278,9 @@ select{width:100%;min-height:50px;background:var(--s1);border:1px solid var(--li
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .fld label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px}
 .fld input{width:100%;min-height:52px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.fld input[type=date]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;text-align:left;line-height:52px;color:var(--ink)}
+.fld input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.fld input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.7)}
 .fld input:focus{outline:none;border-color:var(--acc)}
 .fld input::placeholder{color:var(--dim);font-weight:500}
 .full{grid-column:1/-1}
@@ -676,20 +680,20 @@ function latest(field){const c=Object.values(S.cue).filter(x=>x[field]!=null&&x[
 function renderCuerpo(){
  const p=per(),P=latest('peso'),G=latest('grasa'),M=latest('musculo');
  const peso=P&&P.peso,gr=G&&G.grasa,mu=M&&M.musculo;
- const U=t=>'<small class="muted" style="font-size:15px">'+t+'</small>';
+ const U=t=>'<small class="muted" style="font-size:15px;margin-left:4px">'+t.trim()+'</small>';const V=(v,u)=>v==null||v===''?'–':v+U(u);
  let h='<div class="hd"><h1>Cuerpo</h1><button class="btn sm" id="newBody">'+ic.plus+'Registrar</button></div>';
  const cw=Object.values(S.cue).filter(c=>c.peso).sort((a,b)=>a.fecha<b.fecha?-1:1);
  const wk=ymd(monday(new Date())),wv=cw.filter(c=>c.fecha>=wk).map(c=>c.peso);
- h+='<h2>Peso</h2><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0"><div class="stat"><b>'+(peso?fmtKg(peso):'–')+U(' kg')+'</b><span>'+(P?'último · '+esc(fmtD(P.fecha)):'último')+'</span></div><div class="stat"><b>'+(wv.length?fmtKg(Math.round(wv.reduce((a,b)=>a+b,0)/wv.length*10)/10):'–')+U(' kg')+'</b><span>promedio semana</span></div></div>';
+ h+='<h2>Peso</h2><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0"><div class="stat"><b>'+V(peso?fmtKg(peso):null,'kg')+'</b><span>'+(P?'último · '+esc(fmtD(P.fecha)):'último')+'</span></div><div class="stat"><b>'+V(wv.length?fmtKg(Math.round(wv.reduce((a,b)=>a+b,0)/wv.length*10)/10):null,'kg')+'</b><span>promedio semana</span></div></div>';
  if(cw.length>1)h+='<svg class="chart" id="cBw"></svg>';
- h+='<h2>Composición</h2><div class="stats" style="margin-top:0"><div class="stat"><b style="color:var(--fat)">'+(gr!=null?fmtKg(gr):'–')+U('%')+'</b><span>grasa</span></div><div class="stat"><b style="color:#ef8a76">'+(mu!=null?fmtKg(mu):'–')+U('%')+'</b><span>músculo</span></div><div class="stat"><b>'+(p.altura?esc(fmtKg(p.altura)):'–')+U(' cm')+'</b><span>altura</span></div></div>';
+ h+='<h2>Composición</h2><div class="stats" style="margin-top:0"><div class="stat"><b style="color:var(--fat)">'+V(gr!=null?fmtKg(gr):null,'%')+'</b><span>grasa</span></div><div class="stat"><b style="color:#ef8a76">'+V(mu!=null?fmtKg(mu):null,'%')+'</b><span>músculo</span></div><div class="stat"><b>'+V(p.altura?esc(fmtKg(p.altura)):null,'cm')+'</b><span>altura</span></div></div>';
  if(gr!=null||mu!=null){const g=+gr||0,m=+mu||0,r=Math.max(0,100-g-m);
   h+='<div class="comp card" style="margin-top:8px"><div class="cbar"><i style="width:'+m+'%;background:#e2705b"></i><i style="width:'+g+'%;background:var(--fat)"></i><i style="width:'+r+'%;background:var(--s3)"></i></div><div class="leg"><span><i style="background:#e2705b"></i>Músculo'+(peso&&m?' '+fmtKg(Math.round(peso*m)/100)+' kg':'')+'</span><span><i style="background:var(--fat)"></i>Grasa'+(peso&&g?' '+fmtKg(Math.round(peso*g)/100)+' kg':'')+'</span><span><i style="background:var(--s3)"></i>Resto</span></div></div>'}
  const MM=[['pecho','Pecho'],['brazo','Brazo'],['cintura','Cintura'],['muslo','Muslo']];
- h+='<h2>Medidas</h2><div class="meds">'+MM.map(([k,l])=>{const c=Object.values(S.cue).filter(x=>x[k]!=null&&x[k]!=='').sort((a,b)=>a.fecha<b.fecha?1:-1);const v=c[0]&&c[0][k],pv=c[1]&&c[1][k];const d=v!=null&&pv!=null?Math.round((v-pv)*10)/10:null;return'<div class="med"><span>'+l+'</span><b>'+(v!=null?fmtKg(v):'–')+'<small>cm</small></b>'+(d!=null?'<em class="'+(d>0?(k==='cintura'?'dn':'up'):d<0?(k==='cintura'?'up':'dn'):'')+'">'+(d>0?'+':'')+fmtKg(d)+' cm</em>':'<em class="muted">'+(c[0]?esc(fmtD(c[0].fecha)):'–')+'</em>')+'</div>'}).join('')+'</div>';
+ h+='<h2>Medidas</h2><div class="meds">'+MM.map(([k,l])=>{const c=Object.values(S.cue).filter(x=>x[k]!=null&&x[k]!=='').sort((a,b)=>a.fecha<b.fecha?1:-1);const v=c[0]&&c[0][k],pv=c[1]&&c[1][k];const d=v!=null&&pv!=null?Math.round((v-pv)*10)/10:null;return'<div class="med"><span>'+l+'</span><b>'+(v!=null?fmtKg(v)+'<small>cm</small>':'–')+'</b>'+(d!=null?'<em class="'+(d>0?(k==='cintura'?'dn':'up'):d<0?(k==='cintura'?'up':'dn'):'')+'">'+(d>0?'+':'')+fmtKg(d)+' cm</em>':(c[0]?'<em class="muted">'+esc(fmtD(c[0].fecha))+'</em>':''))+'</div>'}).join('')+'</div>';
  const hw=Object.values(S.hab).filter(x=>x.fecha>=wk);const avg=k=>{const v=hw.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
  const sl=avg('sueno'),pa=avg('pasos'),ci=hw.filter(x=>x.cinta===true).length;
- h+='<h2>Hábitos de la semana</h2><div class="stats" style="margin-top:0"><div class="stat"><b'+(sl!=null&&sl<7?' style="color:var(--warn)"':'')+'>'+(sl!=null?fmtKg(Math.round(sl*10)/10):'–')+U(' h')+'</b><span>sueño promedio</span></div><div class="stat"><b>'+(pa!=null?fmtN(Math.round(pa/100)*100):'–')+'</b><span>pasos promedio</span></div><div class="stat"><b>'+ci+U('/3')+'</b><span>cinta</span></div></div>';
+ h+='<h2>Hábitos de la semana</h2><div class="stats" style="margin-top:0"><div class="stat"><b'+(sl!=null&&sl<7?' style="color:var(--warn)"':'')+'>'+V(sl!=null?fmtKg(Math.round(sl*10)/10):null,'h')+'</b><span>sueño promedio</span></div><div class="stat"><b>'+(pa!=null?fmtN(Math.round(pa/100)*100):'–')+'</b><span>pasos promedio</span></div><div class="stat"><b>'+ci+U('/3')+'</b><span>cinta</span></div></div>';
  const all=Object.values(S.cue).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,10);
  if(all.length){h+='<h2>Historial</h2><div class="hist" style="margin-top:0">'+all.map(c=>'<div class="hrow"><span><b>'+esc(fmtD(c.fecha))+'</b><br><span class="small">'+esc([c.grasa!=null&&c.grasa!==''?fmtKg(c.grasa)+'% grasa':'',c.musculo!=null&&c.musculo!==''?fmtKg(c.musculo)+'% músculo':'',c.cintura?'cintura '+fmtKg(c.cintura):''].filter(Boolean).join(' · '))+'</span></span><span class="r"><b style="color:var(--ink)">'+(c.peso?fmtKg(c.peso)+' kg':'')+'</b><button class="x" data-delb="'+esc(c.fecha)+'" aria-label="Borrar medición">'+ic.x+'</button></span></div>').join('')+'</div>'}
  $('#v-cuerpo').innerHTML=h;drawBw();
@@ -715,7 +719,7 @@ function renderMas(){
  const p=per();
  let h='<button class="back" id="back">'+ic.back+'Volver</button><h1>Ajustes</h1>';
  h+='<h2>Cronómetro</h2><div class="hab"><div class="hr"><span>Temporizador del iPhone</span><div class="seg"><button data-ios="0" class="'+(p.iosTimer?'':'on')+'">No</button><button data-ios="1" class="'+(p.iosTimer?'on':'')+'">Sí</button></div></div></div>';
- h+='<h2>Plan</h2><form id="fPlan" class="form"><div class="fld"><label for="pIni">Inicio del plan</label><input id="pIni" type="date" value="'+esc(p.inicio)+'"></div><div class="fld"><label for="pDel">Semanas de deload</label><input id="pDel" inputmode="numeric" value="'+esc((p.deloads||[]).join(', '))+'" placeholder="7, 14"></div><button class="btn ghost full" type="submit">Guardar</button></form>';
+ h+='<h2>Plan</h2><form id="fPlan" class="form"><div class="fld full"><label for="pIni">Inicio del plan</label><input id="pIni" type="date" value="'+esc(p.inicio)+'"></div><div class="fld full"><label for="pDel">Semanas de deload</label><input id="pDel" inputmode="numeric" value="'+esc((p.deloads||[]).join(', '))+'" placeholder="7, 14"></div><button class="btn ghost full" type="submit">Guardar</button></form>';
  
  h+='<h2>Tus datos</h2><div class="rowbtns"><button class="btn ghost" id="csv">Exportar a Excel (CSV)</button></div><div class="rowbtns" style="margin-top:8px"><button class="btn ghost" id="copyAll">'+ic.copy+'Copiar todo</button></div><h2>Copia de seguridad</h2><div class="rowbtns"><button class="btn ghost" id="bak">Guardar copia</button><button class="btn ghost" id="rst">Restaurar</button></div><input type="file" id="rstIn" accept="application/json,.json" hidden>';
  
